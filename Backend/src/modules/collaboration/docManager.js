@@ -12,6 +12,7 @@ import { getRedisClient } from "../../infrastructure/redis/client.js";
 import { REDIS_KEYS, REDIS_TTLS } from "../../infrastructure/redis/keys.js";
 import { RedisPubSub } from "../../infrastructure/redis/pubsub.js";
 import { toUint8Array } from "../../utils/binary.js";
+import { applyDocumentBase } from "./documentBase.js";
 
 const FLUSH_DEBOUNCE_MS = 350;
 const FLUSH_BATCH_THRESHOLD = 20;
@@ -100,12 +101,7 @@ export class DocManager {
     let lastSeq = snapshot?.lastUpdateSeq || 0;
     const snapshotVersion = snapshot?.version || 0;
 
-    if (snapshot?.snapshotBlob) {
-      const bytes = toUint8Array(snapshot.snapshotBlob);
-      if (bytes && bytes.length > 0) {
-        Y.applyUpdate(ydoc, bytes, "persistence");
-      }
-    }
+    await applyDocumentBase(ydoc, fileId, snapshot);
 
     const updates = await DocumentUpdate.find({ fileId, seq: { $gt: lastSeq } })
       .sort({ seq: 1 })
@@ -316,10 +312,7 @@ export class DocManager {
       if (updates.length === 0) return false;
 
       const ydoc = new Y.Doc();
-      if (prevSnapshot?.snapshotBlob) {
-        const bytes = toUint8Array(prevSnapshot.snapshotBlob);
-        if (bytes && bytes.length > 0) Y.applyUpdate(ydoc, bytes);
-      }
+      await applyDocumentBase(ydoc, fileId, prevSnapshot);
       for (const upd of updates) {
         const bytes = toUint8Array(upd.updateBlob);
         if (bytes && bytes.length > 0) Y.applyUpdate(ydoc, bytes);

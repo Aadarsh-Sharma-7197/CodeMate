@@ -28,6 +28,8 @@ const workspaceFileSchema = new mongoose.Schema(
       maxlength: 32,
       default: null,
     },
+    starterLanguage: String,
+    initialDocumentUpdate: { type: Buffer, select: false },
     createdById: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -46,5 +48,9 @@ const workspaceFileSchema = new mongoose.Schema(
 );
 
 workspaceFileSchema.index({ workspaceId: 1, parentId: 1, isDeleted: 1 });
+workspaceFileSchema.index(
+  { workspaceId: 1, starterLanguage: 1 },
+  { unique: true, partialFilterExpression: { isDeleted: false, starterLanguage: { $type: "string" } } }
+);
 
 export const WorkspaceFile = mongoose.model("WorkspaceFile", workspaceFileSchema);

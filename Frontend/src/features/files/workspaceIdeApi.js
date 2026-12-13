@@ -4,6 +4,8 @@ export const workspaceIdeApi = {
   listFiles: (wsId) => apiRequest(`/workspaces/${wsId}/files`),
   createFile: (wsId, payload) =>
     apiRequest(`/workspaces/${wsId}/files`, { method: "POST", body: payload }),
+  openLanguageFile: (wsId, language) =>
+    apiRequest(`/workspaces/${wsId}/files/language`, { method: "POST", body: { language } }),
   updateFile: (wsId, fileId, payload) =>
     apiRequest(`/workspaces/${wsId}/files/${fileId}`, { method: "PATCH", body: payload }),
   deleteFile: (wsId, fileId) =>

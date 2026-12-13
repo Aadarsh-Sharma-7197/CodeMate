@@ -21,6 +21,20 @@ export async function create(req, res, next) {
   }
 }
 
+export async function openLanguage(req, res, next) {
+  try {
+    const { role } = req.membership;
+    const canEdit = role === "OWNER" || (role === "EDITOR" && !req.workspace.editingLocked);
+    const { file, created } = await filesService.openLanguageFile(
+      req.workspace.id, req.user.id, req.body.language, canEdit
+    );
+    if (created) emitToWorkspace(req.workspace.id, "file:created", { file });
+    res.status(created ? 201 : 200).json({ success: true, data: { file } });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function update(req, res, next) {
   try {
     const file = await filesService.updateFile(req.workspace.id, req.params.fileId, req.body);

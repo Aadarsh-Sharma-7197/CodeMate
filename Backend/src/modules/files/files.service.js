@@ -6,8 +6,9 @@ import {
   DocumentUpdate,
   WorkspaceFile,
 } from "../../database/models/index.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../errors/AppError.js";
-import { detectLanguageFromFilename } from "../../utils/languages.js";
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../../errors/AppError.js";
+import { detectLanguageFromFilename, getStarterFileForLanguage } from "../../utils/languages.js";
+import { applyDocumentBase, encodeInitialDocument } from "../collaboration/documentBase.js";
 import { toUint8Array } from "../../utils/binary.js";
 import { cacheDel, cacheGetJson, cacheSetJson } from "../../infrastructure/redis/cache.js";
 import { REDIS_KEYS, REDIS_TTLS } from "../../infrastructure/redis/keys.js";
@@ -20,6 +21,7 @@ function formatFile(file) {
     name: file.name,
     type: file.type,
     language: file.language || null,
+    starterLanguage: file.starterLanguage || null,
     createdAt: file.createdAt,
     updatedAt: file.updatedAt,
   };
@@ -40,12 +42,7 @@ export async function reconstructFileText(fileId, activeDocManager = null) {
     .lean();
 
   const ydoc = new Y.Doc();
-  if (snapshot?.snapshotBlob) {
-    const bytes = toUint8Array(snapshot.snapshotBlob);
-    if (bytes && bytes.length > 0) {
-      Y.applyUpdate(ydoc, bytes);
-    }
-  }
+  await applyDocumentBase(ydoc, fileId, snapshot);
   for (const upd of updates) {
     const bytes = toUint8Array(upd.updateBlob);
     if (bytes && bytes.length > 0) {
@@ -70,7 +67,9 @@ export async function listWorkspaceFiles(workspaceId) {
   return formatted;
 }
 
-export async function createFile(workspaceId, userId, input) {
+export async function createFile(
+  workspaceId, userId, input, { starterLanguage, seedAtomically = false } = {}
+) {
   const parentId = input.parentId || null;
   if (parentId) {
     if (!mongoose.Types.ObjectId.isValid(parentId)) {
@@ -103,6 +102,9 @@ export async function createFile(workspaceId, userId, input) {
       ? input.language || detectLanguageFromFilename(input.name)
       : null;
 
+  const initialUpdate = input.type === "FILE" && input.initialContent
+    ? encodeInitialDocument(input.initialContent)
+    : undefined;
   const file = await WorkspaceFile.create({
     workspaceId,
     parentId,
@@ -110,23 +112,52 @@ export async function createFile(workspaceId, userId, input) {
     type: input.type,
     language,
     createdById: userId,
+    starterLanguage,
+    initialDocumentUpdate: seedAtomically ? initialUpdate : undefined,
   });
 
-  if (input.type === "FILE" && input.initialContent) {
-    const ydoc = new Y.Doc();
-    ydoc.getText("monaco").insert(0, input.initialContent);
+  if (initialUpdate && !seedAtomically) {
     await DocumentSnapshot.create({
       fileId: file._id,
-      snapshotBlob: Buffer.from(Y.encodeStateAsUpdate(ydoc)),
-      stateVector: Buffer.from(Y.encodeStateVector(ydoc)),
+      snapshotBlob: initialUpdate,
+      stateVector: Buffer.from(Y.encodeStateVectorFromUpdate(initialUpdate)),
       lastUpdateSeq: 0,
       version: 1,
     });
-    ydoc.destroy();
   }
 
   await cacheDel(REDIS_KEYS.cacheFiles(workspaceId));
   return formatFile(file);
+}
+
+export async function openLanguageFile(workspaceId, userId, language, canEdit) {
+  const filter = { workspaceId, starterLanguage: language, isDeleted: false };
+  const existing = await WorkspaceFile.findOne(filter).lean();
+  if (existing) return { file: formatFile(existing), created: false };
+  if (!canEdit) throw new ForbiddenError("You need edit access to create this language file");
+
+  await WorkspaceFile.init();
+  const starter = getStarterFileForLanguage(language);
+  const dot = starter.name.lastIndexOf(".");
+  const stem = starter.name.slice(0, dot);
+  const extension = starter.name.slice(dot);
+
+  for (let suffix = 1; ; suffix += 1) {
+    const name = suffix === 1 ? starter.name : `${stem}-${suffix}${extension}`;
+    try {
+      const file = await createFile(
+        workspaceId,
+        userId,
+        { name, type: "FILE", language, initialContent: starter.starterCode },
+        { starterLanguage: language, seedAtomically: true }
+      );
+      return { file, created: true };
+    } catch (err) {
+      if (err.code !== 11000 && !(err instanceof ConflictError)) throw err;
+      const winner = await WorkspaceFile.findOne(filter).lean();
+      if (winner) return { file: formatFile(winner), created: false };
+    }
+  }
 }
 
 export async function updateFile(workspaceId, fileId, updates) {
@@ -159,6 +190,9 @@ export async function updateFile(workspaceId, fileId, updates) {
 
   if (updates.language && file.type === "FILE") {
     file.language = updates.language;
+  }
+  if (file.starterLanguage && file.starterLanguage !== file.language) {
+    file.starterLanguage = undefined;
   }
 
   await file.save();

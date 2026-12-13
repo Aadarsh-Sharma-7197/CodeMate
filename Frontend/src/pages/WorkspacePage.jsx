@@ -32,6 +32,7 @@ import { CheckpointsPanel } from "../features/checkpoints/CheckpointsPanel.jsx";
 import { ChatPanel } from "../features/chat/ChatPanel.jsx";
 import { InterviewPanel } from "../features/interview/InterviewPanel.jsx";
 import { EditorTabs } from "../features/editor/EditorTabs.jsx";
+import { EXECUTABLE_LANGUAGES, WorkspaceLanguageSelect } from "../features/editor/WorkspaceLanguageSelect.jsx";
 import { ExecutionConsole } from "../features/execution/ExecutionConsole.jsx";
 import { ShareModal } from "../features/workspaces/ShareModal.jsx";
 import { AiMatePanel } from "../features/ai/AiMatePanel.jsx";
@@ -46,8 +47,6 @@ const AiDiffModal = lazy(() =>
     default: m.AiDiffModal,
   }))
 );
-
-const EXECUTABLE_LANGUAGES = new Set(["javascript", "python", "java", "c", "cpp"]);
 
 export function WorkspacePage() {
   const { workspaceId } = useParams();
@@ -337,6 +336,14 @@ export function WorkspacePage() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <WorkspaceLanguageSelect
+            key={workspaceId}
+            workspaceId={workspaceId}
+            files={files}
+            activeFile={activeFile}
+            canEdit={canEdit}
+            onOpen={setActiveFile}
+          />
           {canEdit && activeFile && (
             <BrutalistButton size="sm" variant="green" disabled={isRunning} onClick={handleRunCode}>
               <Play className="w-3.5 h-3.5" />

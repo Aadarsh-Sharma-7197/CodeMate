@@ -104,3 +104,7 @@ export function getStarterFileForLanguage(language = "javascript") {
     starterCode: cfg.starterCode,
   };
 }
+
+export const EXECUTABLE_LANGUAGES = Object.values(LANGUAGE_CONFIG)
+  .filter(({ executable }) => executable)
+  .map(({ id }) => id);

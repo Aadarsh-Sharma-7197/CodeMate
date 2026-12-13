@@ -1,12 +1,11 @@
-import * as Y from "yjs";
 import {
-  DocumentSnapshot,
   Workspace,
   WorkspaceFile,
   WorkspaceMember,
 } from "../../database/models/index.js";
 import { recordAuditEvent } from "../../services/auditService.js";
-import { getStarterFileForLanguage } from "../../utils/languages.js";
+import { EXECUTABLE_LANGUAGES, getStarterFileForLanguage } from "../../utils/languages.js";
+import { createFile } from "../files/files.service.js";
 import { cacheDel } from "../../infrastructure/redis/cache.js";
 import { REDIS_KEYS } from "../../infrastructure/redis/keys.js";
 
@@ -36,22 +35,6 @@ function formatWorkspace(ws, role = null, includeInterviewerNotes = false) {
   return result;
 }
 
-async function seedFileContent(fileId, content) {
-  const ydoc = new Y.Doc();
-  ydoc.getText("monaco").insert(0, content);
-  const snapshotBlob = Buffer.from(Y.encodeStateAsUpdate(ydoc));
-  const stateVector = Buffer.from(Y.encodeStateVector(ydoc));
-  ydoc.destroy();
-
-  await DocumentSnapshot.create({
-    fileId,
-    snapshotBlob,
-    stateVector,
-    lastUpdateSeq: 0,
-    version: 1,
-  });
-}
-
 export async function createWorkspace(userId, input) {
   const defaultProblem =
     input.mode === "INTERVIEW" && !input.problemStatement
@@ -76,16 +59,12 @@ export async function createWorkspace(userId, input) {
   });
 
   const starter = getStarterFileForLanguage(workspace.defaultLanguage);
-  const starterFile = await WorkspaceFile.create({
-    workspaceId: workspace._id,
-    parentId: null,
+  await createFile(workspace._id, userId, {
     name: starter.name,
     type: "FILE",
     language: starter.language,
-    createdById: userId,
-  });
-
-  await seedFileContent(starterFile._id, starter.starterCode);
+    initialContent: starter.starterCode,
+  }, { starterLanguage: EXECUTABLE_LANGUAGES.includes(starter.language) ? starter.language : undefined });
 
   return formatWorkspace(workspace, "OWNER", true);
 }

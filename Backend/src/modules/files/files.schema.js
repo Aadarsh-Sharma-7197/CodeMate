@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EXECUTABLE_LANGUAGES } from "../../utils/languages.js";
 
 const INVALID_NAME_REGEX = /[\\/\0<>:"|?*]/;
 
@@ -26,4 +27,8 @@ export const updateFileSchema = {
     name: fileNameSchema.optional(),
     language: z.string().trim().min(1).max(32).optional(),
   }),
+};
+
+export const openLanguageFileSchema = {
+  body: z.object({ language: z.enum(EXECUTABLE_LANGUAGES) }),
 };
