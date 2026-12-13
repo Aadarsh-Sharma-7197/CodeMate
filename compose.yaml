@@ -1,0 +1,81 @@
+x-backend: &backend
+  image: codemate-backend:local
+  env_file:
+    - ./Backend/.env
+  environment: &backend-env
+    MONGODB_URI: mongodb://mongo:27017/codemate
+    REDIS_URL: redis://redis:6379
+    PORT: "3000"
+  depends_on:
+    mongo:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      CORS_ORIGIN: http://localhost:8080
+      COOKIE_SECURE: "false"
+    ports:
+      - "127.0.0.1:3001:3000"
+  
+  web:
+    build:
+      context: ./Frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  execution-worker:
+    <<: *backend
+    command: ["npm", "run", "worker:execution"]
+    environment:
+      <<: *backend-env
+      EXECUTION_PROVIDER: piston
+      EXECUTION_API_URL: http://piston:2000
+      EXECUTION_TIMEOUT_MS: "3000"
+    networks:
+      - default
+      - piston
+
+  background-worker:
+    <<: *backend
+    command: ["npm", "run", "worker:background"]
+
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ ping: 1 })"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+networks:
+  piston:
+    external: true
+    name: codemate-piston_default
+
+volumes:
+  mongo-data:
+  redis-data:

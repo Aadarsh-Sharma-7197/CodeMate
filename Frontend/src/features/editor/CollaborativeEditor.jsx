@@ -4,6 +4,7 @@ import * as Y from "yjs";
 import * as awarenessProtocol from "y-protocols/awareness";
 import { MonacoBinding } from "y-monaco";
 import { YjsSocketIOProvider } from "../collaboration/YjsSocketIOProvider.js";
+import { hydrateMonacoModel } from "./hydrateMonacoModel.js";
 import { getUserColor } from "../collaboration/cursorColors.js";
 import { aiApi } from "../ai/aiApi.js";
 import { useIdeStore } from "../../stores/ideStore.js";
@@ -58,6 +59,7 @@ export function CollaborativeEditor({
   const monacoRef = useRef(null);
   const providerRef = useRef(null);
   const [editorReady, setEditorReady] = useState(false);
+  const [readyFileId, setReadyFileId] = useState(null);
 
   const setSyncStatus = useIdeStore((s) => s.setSyncStatus);
   const setCursorPosition = useIdeStore((s) => s.setCursorPosition);
@@ -184,7 +186,8 @@ export function CollaborativeEditor({
 
     const model = monaco.editor.createModel("", file.language || "plaintext");
     editor.setModel(model);
-    editor.updateOptions({ readOnly: !canEdit });
+    editor.updateOptions({ readOnly: true });
+    setReadyFileId(null);
 
     const ydoc = new Y.Doc();
     const yText = ydoc.getText("monaco");
@@ -217,9 +220,22 @@ export function CollaborativeEditor({
 
     awareness.on("change", updateRemoteCursorStyles);
 
+    let binding;
     const provider = new YjsSocketIOProvider(socket, workspaceId, file.id, ydoc, awareness, {
       canEdit,
       onSyncChange: setSyncStatus,
+      onInitialSync: () => {
+        hydrateMonacoModel(model, yText.toString(), monaco.editor.EndOfLineSequence.LF);
+        binding = new MonacoBinding(yText, model, new Set([editor]), awareness);
+        if (activeCodeRef) {
+          activeCodeRef.current = {
+            workspaceId,
+            fileId: file.id,
+            read: () => editor.getModel() === model ? model.getValue() : null,
+          };
+        }
+        setReadyFileId(file.id);
+      },
       onReadOnlyRejected: (reason) => {
         toast({
           title: reason === "EDITING_LOCKED" ? "Editing is locked" : "Read-only access",
@@ -230,15 +246,9 @@ export function CollaborativeEditor({
     });
     providerRef.current = provider;
 
-    const binding = new MonacoBinding(yText, model, new Set([editor]), awareness);
-
-    if (activeCodeRef) {
-      activeCodeRef.current = () => yText.toString();
-    }
-
     if (applyEditRef) {
       applyEditRef.current = (targetFileId, originalText, replacementText) => {
-        if (targetFileId !== file.id) return false;
+        if (targetFileId !== file.id || !binding) return false;
         const full = yText.toString();
         const idx = full.indexOf(originalText);
         if (idx === -1) return false;
@@ -255,7 +265,7 @@ export function CollaborativeEditor({
       if (applyEditRef) applyEditRef.current = null;
       awareness.off("change", updateRemoteCursorStyles);
       styleEl.remove();
-      binding.destroy();
+      binding?.destroy();
       provider.destroy();
       providerRef.current = null;
       ydoc.destroy();
@@ -273,9 +283,6 @@ export function CollaborativeEditor({
   }, [file?.language]);
 
   useEffect(() => {
-    if (editorRef.current) {
-      editorRef.current.updateOptions({ readOnly: !canEdit });
-    }
     if (providerRef.current) {
       providerRef.current.setCanEdit(canEdit);
     }
@@ -292,7 +299,7 @@ export function CollaborativeEditor({
           tabSize: preferences?.tabSize || 2,
           wordWrap: preferences?.wordWrap ? "on" : "off",
           minimap: { enabled: Boolean(preferences?.minimapEnabled) },
-          readOnly: !canEdit,
+          readOnly: !canEdit || readyFileId !== file.id,
           automaticLayout: true,
           fontFamily: "var(--font-mono)",
           padding: { top: 12 },

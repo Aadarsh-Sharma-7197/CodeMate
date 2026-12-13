@@ -22,8 +22,10 @@ export const workspaceIdeApi = {
   restoreCheckpoint: (wsId, cpId) =>
     apiRequest(`/workspaces/${wsId}/checkpoints/${cpId}/restore`, { method: "POST", body: {} }),
 
-  runExecution: (wsId, payload) =>
-    apiRequest(`/workspaces/${wsId}/executions`, { method: "POST", body: payload }),
+  runExecution: (wsId, payload, signal) =>
+    apiRequest(`/workspaces/${wsId}/executions`, { method: "POST", body: payload, signal }),
+  getExecution: (wsId, jobId, signal) =>
+    apiRequest(`/workspaces/${wsId}/executions/${jobId}`, { signal }),
   listExecutions: (wsId) => apiRequest(`/workspaces/${wsId}/executions`),
 
   listMessages: (wsId) => apiRequest(`/workspaces/${wsId}/messages`),

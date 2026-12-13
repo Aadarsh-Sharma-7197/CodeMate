@@ -14,7 +14,7 @@ const STATUS_BADGE = {
   QUEUED: "bg-[var(--brand-blue)]",
 };
 
-export function ExecutionConsole({ workspaceId, canEdit, isRunning, onRun, onFixWithAi }) {
+export function ExecutionConsole({ workspaceId, files, canEdit, isRunning, onRun, onFixWithAi }) {
   const {
     bottomTab,
     setBottomTab,
@@ -30,6 +30,7 @@ export function ExecutionConsole({ workspaceId, canEdit, isRunning, onRun, onFix
     queryKey: ["executions", workspaceId],
     queryFn: async () => (await workspaceIdeApi.listExecutions(workspaceId)).data.jobs,
   });
+  const executionFile = files.find((file) => file.id === lastExecution?.fileId);
 
   const handleCopy = async () => {
     const text = [lastExecution?.compileOutput, lastExecution?.stdout, lastExecution?.stderr]
@@ -122,7 +123,7 @@ export function ExecutionConsole({ workspaceId, canEdit, isRunning, onRun, onFix
             <div>
               {!lastExecution ? (
                 <p className="text-[var(--muted)]">
-                  Execution console ready. Click Run to execute the active file.
+                  {isRunning ? "Submitting run…" : "Execution console ready. Click Run to execute the active file."}
                 </p>
               ) : (
                 <div className="flex flex-col gap-2">
@@ -134,6 +135,7 @@ export function ExecutionConsole({ workspaceId, canEdit, isRunning, onRun, onFix
                     >
                       {lastExecution.status}
                     </span>
+                    <span>{executionFile?.name ?? lastExecution.language}</span>
                     {lastExecution.executionTimeMs !== null && (
                       <span className="text-[var(--muted)]">{lastExecution.executionTimeMs} ms</span>
                     )}

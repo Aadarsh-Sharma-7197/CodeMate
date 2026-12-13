@@ -10,8 +10,10 @@ export class YjsSocketIOProvider {
     this.awareness = awareness;
     this.canEdit = options.canEdit !== false;
     this.onSyncChange = options.onSyncChange || (() => {});
+    this.onInitialSync = options.onInitialSync || (() => {});
     this.onReadOnlyRejected = options.onReadOnlyRejected || (() => {});
     this.destroyed = false;
+    this.initialized = false;
 
     this._onDocUpdate = this._handleDocUpdate.bind(this);
     this._onAwarenessUpdate = this._handleAwarenessUpdate.bind(this);
@@ -25,6 +27,7 @@ export class YjsSocketIOProvider {
     this.socket.on("doc:awareness-update", this._onRemoteAwareness);
     this.socket.on("connect", this._onConnect);
 
+    this.onSyncChange("synchronizing");
     if (this.socket.connected) {
       this._joinDocument();
     }
@@ -44,6 +47,10 @@ export class YjsSocketIOProvider {
 
         if (res.initialState) {
           Y.applyUpdate(this.ydoc, new Uint8Array(res.initialState), "remote");
+        }
+        if (!this.initialized) {
+          this.initialized = true;
+          this.onInitialSync();
         }
         if (res.initialAwareness) {
           awarenessProtocol.applyAwarenessUpdate(

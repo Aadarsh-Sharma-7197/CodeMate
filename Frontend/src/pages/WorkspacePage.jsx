@@ -37,6 +37,8 @@ import { ExecutionConsole } from "../features/execution/ExecutionConsole.jsx";
 import { ShareModal } from "../features/workspaces/ShareModal.jsx";
 import { AiMatePanel } from "../features/ai/AiMatePanel.jsx";
 
+const PENDING_EXECUTION = new Set(["SUBMITTED", "QUEUED", "RUNNING"]);
+
 const CollaborativeEditor = lazy(() =>
   import("../features/editor/CollaborativeEditor.jsx").then((m) => ({
     default: m.CollaborativeEditor,
@@ -54,6 +56,7 @@ export function WorkspacePage() {
   const { user } = useAuth();
   const activeCodeRef = useRef(null);
   const applyEditRef = useRef(null);
+  const executionRef = useRef(null);
 
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -92,7 +95,12 @@ export function WorkspacePage() {
 
   useEffect(() => {
     resetIde();
-    return () => resetIde();
+    setIsRunning(false);
+    return () => {
+      executionRef.current?.abort();
+      executionRef.current = null;
+      resetIde();
+    };
   }, [workspaceId, resetIde]);
 
   const { data: workspace, isLoading: wsLoading, refetch: refetchWorkspace } = useQuery({
@@ -148,7 +156,6 @@ export function WorkspacePage() {
     };
     const onExecCompleted = ({ job }) => {
       if (job.workspaceId === workspaceId) {
-        setLastExecution(job);
         queryClient.invalidateQueries({ queryKey: ["executions", workspaceId] });
       }
     };
@@ -224,7 +231,7 @@ export function WorkspacePage() {
     (workspace?.role === "EDITOR" && !workspace?.editingLocked);
 
   const handleRunCode = async () => {
-    if (!activeFile || !activeCodeRef.current || isRunning) return;
+    if (!activeFile || executionRef.current) return;
     if (!EXECUTABLE_LANGUAGES.has(activeFile.language)) {
       toast({
         title: "Language not executable",
@@ -234,47 +241,57 @@ export function WorkspacePage() {
       return;
     }
 
+    const editor = activeCodeRef.current;
+    const sourceCode = editor?.workspaceId === workspaceId && editor.fileId === activeFile.id
+      ? editor.read()
+      : null;
+    if (sourceCode === null) {
+      toast({ title: "Wait for the active file to load", variant: "warning" });
+      return;
+    }
+
+    const run = new AbortController();
+    executionRef.current = run;
     setIsRunning(true);
     setBottomTab("output");
+    setLastExecution(null);
     try {
-      const sourceCode = activeCodeRef.current();
       const res = await workspaceIdeApi.runExecution(workspaceId, {
         fileId: activeFile.id,
         language: activeFile.language,
         sourceCode,
         stdin,
-      });
-      const job = res.data.job;
+      }, run.signal);
+      if (run.signal.aborted) return;
+      let job = res.data.job;
+      const jobId = job.id;
       setLastExecution(job);
-      queryClient.invalidateQueries({ queryKey: ["executions", workspaceId] });
 
-      // Poll fallback in case socket notification is delayed during reconnect
-      if (job.status === "QUEUED" || job.status === "RUNNING") {
-        const pollInterval = setInterval(async () => {
-          try {
-            const check = await apiRequest(`/workspaces/${workspaceId}/executions/${job.id}`);
-            const updated = check.data.job;
-            setLastExecution(updated);
-            if (!["SUBMITTED", "QUEUED", "RUNNING"].includes(updated.status)) {
-              clearInterval(pollInterval);
-              setIsRunning(false);
-              queryClient.invalidateQueries({ queryKey: ["executions", workspaceId] });
-            }
-          } catch {
-            clearInterval(pollInterval);
-            setIsRunning(false);
-          }
-        }, 700);
-        setTimeout(() => {
-          clearInterval(pollInterval);
-          setIsRunning(false);
-        }, 20000);
-        return;
+      // Follow just this request's job, with at most one status request in flight.
+      const deadline = AbortSignal.timeout(20000);
+      const signal = AbortSignal.any([run.signal, deadline]);
+      while (PENDING_EXECUTION.has(job.status)) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        if (signal.aborted) throw signal.reason;
+        const { data } = await workspaceIdeApi.getExecution(workspaceId, jobId, signal);
+        if (run.signal.aborted) return;
+        job = data.job;
+        if (useIdeStore.getState().lastExecution?.id === jobId) setLastExecution(job);
       }
-      setIsRunning(false);
     } catch (err) {
-      toast({ title: "Execution failed", description: err.message, variant: "error" });
-      setIsRunning(false);
+      if (!run.signal.aborted) {
+        toast({
+          title: err.name === "TimeoutError" ? "Run is still pending" : "Couldn't load execution result",
+          description: err.message,
+          variant: "error",
+        });
+      }
+    } finally {
+      if (executionRef.current === run) {
+        executionRef.current = null;
+        setIsRunning(false);
+        queryClient.invalidateQueries({ queryKey: ["executions", workspaceId] });
+      }
     }
   };
 
@@ -534,6 +551,7 @@ export function WorkspacePage() {
                   <Panel defaultSize="30%" minSize={110}>
                     <ExecutionConsole
                       workspaceId={workspaceId}
+                      files={files}
                       canEdit={canEdit}
                       isRunning={isRunning}
                       onRun={handleRunCode}
@@ -610,7 +628,7 @@ export function WorkspacePage() {
         <Suspense fallback={null}>
           <AiDiffModal
             proposal={activeProposal}
-            currentFileContent={activeCodeRef.current ? activeCodeRef.current() : ""}
+            currentFileContent={activeCodeRef.current?.read() ?? ""}
             language={activeFile?.language}
             canEdit={canEdit}
             onClose={() => setActiveProposal(null)}
