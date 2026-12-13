@@ -4,18 +4,46 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "npx nodemon server.js",
-    "start": "node server.js"
+    "test": "vitest run",
+    "test:distributed": "vitest run tests/distributed.test.js",
+    "test:load": "node scripts/load-test.mjs",
+    "test:watch": "vitest",
+    "dev": "npx nodemon src/server.js",
+    "start": "node src/server.js",
+    "worker:execution": "node src/workers/execution.worker.js",
+    "worker:background": "node src/workers/background.worker.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@google/genai": "^3.9.0",
+    "@socket.io/redis-adapter": "^8.3.0",
+    "archiver": "^8.0.0",
+    "bcryptjs": "^3.0.3",
+    "bullmq": "^6.7.14",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "ioredis": "^6.1.1",
+    "jsonwebtoken": "^9.0.3",
+    "lib0": "^0.2.121",
+    "mongoose": "^9.13.4",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "prom-client": "^15.1.3",
     "socket.io": "^4.8.4",
-    "y-socket.io": "^1.1.3",
-    "yjs": "^13.6.33"
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
   }
 }

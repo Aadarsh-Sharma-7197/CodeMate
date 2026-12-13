@@ -1,0 +1,164 @@
+/* Hallmark: custom neo-brutalist · exp.mp4 reference · genre: playful · job: start coding */
+/* Critique: Warm light-grey canvas, 2px ink borders, hard-offset shadows, pastel pill nav, Byte mascot */
+@import "tailwindcss";
+@import "./tokens.css";
+
+html,
+body {
+  height: 100%;
+  overflow-x: clip;
+  background-color: var(--background);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+#root {
+  min-height: 100%;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.brutalist-card {
+  background-color: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.brutalist-btn {
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.brutalist-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.brutalist-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--shadow);
+}
+
+@keyframes codemate-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes codemate-wheel-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes codemate-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes codemate-scroll-left {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: codemate-marquee 28s linear infinite;
+}
+
+.animate-marquee:hover,
+.animate-marquee:focus-within {
+  animation-play-state: paused;
+}
+
+.animate-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: codemate-wheel-spin 1.6s linear infinite;
+}
+
+.animate-bob {
+  animation: codemate-bob 2.2s ease-in-out infinite;
+}
+
+.animate-scenery {
+  animation: codemate-scroll-left 22s linear infinite;
+}
+
+.animate-clouds {
+  animation: codemate-scroll-left 45s linear infinite;
+}
+
+.yRemoteSelection {
+  background-color: var(--remote-selection);
+}
+
+.yRemoteSelectionHead {
+  position: relative;
+  border-left: 2px solid var(--ink);
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.yRemoteSelectionHead::after {
+  content: attr(data-user);
+  position: absolute;
+  top: -16px;
+  left: -2px;
+  background-color: var(--brand-yellow);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 13px;
+  padding: 0 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 20;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-wheel,
+  .animate-bob,
+  .animate-scenery,
+  .animate-clouds {
+    animation: none !important;
+  }
+  .brutalist-btn {
+    transition: none !important;
+  }
+}

@@ -44,3 +44,5 @@ temp/
 
 # Local uploads
 uploads/
+# Local documentation
+/docs/

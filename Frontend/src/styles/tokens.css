@@ -1,0 +1,27 @@
+:root {
+  --background: #F2F3F5;
+  --surface: #FFFDF8;
+  --surface-subtle: #EAECEF;
+  --remote-selection: rgba(88, 166, 255, 0.22);
+  --ink: #171717;
+  --muted: #5C5F66;
+
+  --brand-yellow: #F2D34F;
+  --brand-orange: #F47B32;
+  --brand-pink: #F2A7C3;
+  --brand-purple: #C5A5E8;
+  --brand-green: #A8DEB5;
+  --brand-blue: #ADD8EF;
+  --brand-peach: #F5C5A8;
+
+  --success: #2E8B47;
+  --warning: #C87A19;
+  --error: #D94343;
+
+  --border: #171717;
+  --shadow: #171717;
+
+  --font-display: "Archivo Black", "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
