@@ -4,9 +4,7 @@
 
 Open a shared workspace, edit code in Monaco with live cursors, run it in an isolated execution service, and review AI-suggested changes before applying them.
 
-[**Open the live demo →**](https://codemate.duckdns.org/) · [Local setup](#run-locally-with-docker) · [Architecture](#architecture) · [Tests](#tests)
-
-[![CodeMate landing page showing the collaborative editor preview](.github/assets/codemate-landing.png)](https://codemate.duckdns.org/)
+![CodeMate landing page showing the collaborative editor preview](.github/assets/codemate-landing.png)
 
 The demo is hosted on AWS EC2. The site and code execution depend on the app and runner instances being online.
 
@@ -52,7 +50,7 @@ The AWS deployment serves the app over HTTPS and runs Piston on a separate EC2 i
 
 ## Run locally with Docker
 
-You’ll need Docker with Compose v2 and a [self-hosted Piston runner](https://github.com/engineer-man/piston) with Python, JavaScript, Java, C, and C++ runtimes installed.
+You’ll need Docker with Compose v2 and a self-hosted Piston runner with Python, JavaScript, Java, C, and C++ runtimes installed.
 
 1. Clone the repository and copy `Backend/.env.example` to `Backend/.env`.
 
@@ -64,7 +62,7 @@ You’ll need Docker with Compose v2 and a [self-hosted Piston runner](https://g
 
    In PowerShell, use `Copy-Item Backend/.env.example Backend/.env`. Set `JWT_SECRET` to a strong random value. Set `AI_API_KEY` to enable AI Mate.
 
-2. Start your Piston runner. The local [Compose configuration](compose.yaml) expects an existing Docker network named `codemate-piston_default` with Piston reachable as `piston:2000`. If your runner uses a different network or hostname, adjust the external network name and execution worker URL for your setup. You can check that the expected network exists with `docker network inspect codemate-piston_default`.
+2. Start your Piston runner. The local Compose configuration expects an existing Docker network named `codemate-piston_default` with Piston reachable as `piston:2000`. If your runner uses a different network or hostname, adjust the external network name and execution worker URL in `compose.yaml`. Check that the expected network exists with `docker network inspect codemate-piston_default`.
 
 3. Build the backend image and start the stack.
 
@@ -74,7 +72,7 @@ You’ll need Docker with Compose v2 and a [self-hosted Piston runner](https://g
    docker compose ps
    ```
 
-   Open [http://localhost:8080](http://localhost:8080/) and check [API readiness](http://localhost:8080/api/v1/ready). The API also listens on localhost port `3001`. MongoDB and Redis are internal to the stack and use named volumes.
+   Open `http://localhost:8080` in your browser. The `/api/v1/ready` endpoint on the same port reports API readiness. The API also listens on localhost port `3001`. MongoDB and Redis are internal to the stack and use named volumes.
 
 4. Create an account, open a workspace, and try **Language → Python → Run**.
 
@@ -96,7 +94,7 @@ Run these commands in separate terminals from the repository root.
 | `npm --prefix Backend run worker:background` | Background jobs |
 | `npm --prefix Frontend run dev` | Vite development server on port `5173` |
 
-The frontend defaults to the API and Socket.IO at `http://localhost:3000`. See [Frontend/.env.example](Frontend/.env.example) for overrides.
+The frontend defaults to the API and Socket.IO at `http://localhost:3000`. To change those addresses, set `VITE_API_URL` and `VITE_SOCKET_URL` in `Frontend/.env`. Include `/api/v1` at the end of the API URL.
 
 ## Tests
 
@@ -112,4 +110,4 @@ npm --prefix Frontend run build
 
 ## License
 
-[MIT](LICENSE)
+CodeMate is released under the MIT License.
