@@ -101,7 +101,7 @@ export function DashboardPage() {
     <div className="min-h-screen bg-[var(--background)] text-[var(--ink)] flex flex-col">
       <header className="border-b-2 border-[var(--border)] bg-[var(--surface)]">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link to="/dashboard" className="flex items-center gap-2 font-display text-lg">
+          <Link to="/" aria-label="CodeMate home" className="flex items-center gap-2 font-display text-lg">
             <ByteMascot pose="coding" size={32} />
             <span>CodeMate</span>
           </Link>
@@ -121,8 +121,11 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={async () => {
-                await logout();
-                navigate("/login");
+                try {
+                  await logout(() => navigate("/", { replace: true, flushSync: true }));
+                } catch (error) {
+                  toast({ title: "Couldn't sign out", description: error.message, variant: "error" });
+                }
               }}
               className="brutalist-btn bg-[var(--brand-pink)] p-2"
               title="Sign out"

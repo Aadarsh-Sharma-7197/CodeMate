@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AUTH_QUERY_KEY, useAuth } from "../features/auth/useAuth.js";
+import { setAuthUser, useAuth } from "../features/auth/useAuth.js";
 import { workspacesApi } from "../features/workspaces/workspacesApi.js";
 import { ByteMascot } from "../components/ui/ByteMascot.jsx";
 import { BrutalistBadge, BrutalistButton } from "../components/ui/Brutalist.jsx";
@@ -23,8 +23,8 @@ export function JoinInvitePage() {
 
   const acceptMutation = useMutation({
     mutationFn: (payload) => workspacesApi.acceptInvite(inviteToken, payload),
-    onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEY });
+    onSuccess: async (res) => {
+      await setAuthUser(queryClient, res.data.user);
       queryClient.invalidateQueries({ queryKey: ["workspaces"] });
       toast({ title: "Joined workspace!", variant: "success" });
       navigate(`/workspace/${res.data.workspaceId}`, { replace: true });
@@ -51,8 +51,8 @@ export function JoinInvitePage() {
           <p className="text-xs text-[var(--muted)] mt-1">
             {error?.message || "This invitation link is no longer active."}
           </p>
-          <Link to="/dashboard" className="inline-block mt-4">
-            <BrutalistButton variant="yellow">Go to dashboard</BrutalistButton>
+          <Link to="/" className="inline-block mt-4">
+            <BrutalistButton variant="yellow">Go to homepage</BrutalistButton>
           </Link>
         </div>
       </div>

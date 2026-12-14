@@ -3,6 +3,10 @@ import { SOCKET_BASE_URL } from "../services/apiClient.js";
 
 let sharedSocket = null;
 
+export function disconnectSocketClient() {
+  sharedSocket?.disconnect();
+}
+
 export function getSocketClient() {
   if (!sharedSocket) {
     sharedSocket = io(SOCKET_BASE_URL, {

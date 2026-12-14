@@ -6,13 +6,16 @@ import { BrutalistBadge, BrutalistButton } from "../components/ui/Brutalist.jsx"
 import { CodingAdventureHero } from "../features/landing/CodingAdventureHero.jsx";
 import { InteractiveDemoPreview } from "../features/landing/InteractiveDemoPreview.jsx";
 import { LandingSections } from "../features/landing/LandingSections.jsx";
+import { useAuth } from "../features/auth/useAuth.js";
 
 const MARQUEE_TEXT =
   "CODE TOGETHER ✦ BUILD SOMETHING GREAT ✦ YOUR AI CODING COMPANION ✦ REAL-TIME CRDT SYNC ✦ BETTER CODE. TOGETHER. ✦ ";
 
 export function LandingPage() {
   const navigate = useNavigate();
+  const { user, isLoading } = useAuth();
   const [inviteInput, setInviteInput] = useState("");
+  const startPath = user ? "/dashboard" : "/register";
 
   const handleQuickJoin = (e) => {
     e.preventDefault();
@@ -59,12 +62,20 @@ export function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Link to="/login" className="brutalist-btn bg-[var(--surface)] px-3 py-1.5 text-xs font-bold">
-              Login
-            </Link>
-            <Link to="/register" className="brutalist-btn bg-[var(--brand-orange)] px-3.5 py-1.5 text-xs font-bold">
-              Get started
-            </Link>
+            {user ? (
+              <Link to="/dashboard" className="brutalist-btn bg-[var(--brand-orange)] px-3.5 py-1.5 text-xs font-bold">
+                Dashboard
+              </Link>
+            ) : !isLoading && (
+              <>
+                <Link to="/login" className="brutalist-btn bg-[var(--surface)] px-3 py-1.5 text-xs font-bold">
+                  Login
+                </Link>
+                <Link to="/register" className="brutalist-btn bg-[var(--brand-orange)] px-3.5 py-1.5 text-xs font-bold">
+                  Get started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -89,7 +100,7 @@ export function LandingPage() {
             </p>
 
             <div className="flex flex-wrap items-center gap-3 mt-7">
-              <Link to="/register">
+              <Link to={startPath}>
                 <BrutalistButton size="lg" variant="primary">
                   <span>Start Coding</span>
                   <ArrowRight className="w-4 h-4" />
@@ -157,16 +168,16 @@ export function LandingPage() {
               Create your first workspace in seconds or join a teammate&apos;s session.
             </p>
             <div className="flex flex-wrap justify-center gap-3 mt-6">
-              <Link to="/register">
+              <Link to={startPath}>
                 <BrutalistButton size="lg" variant="primary">
                   Start Coding Free
                 </BrutalistButton>
               </Link>
-              <Link to="/login">
+              {!user && <Link to="/login">
                 <BrutalistButton size="lg" variant="surface">
                   Sign in
                 </BrutalistButton>
-              </Link>
+              </Link>}
             </div>
           </div>
         </section>
@@ -189,8 +200,14 @@ export function LandingPage() {
             <a href="#features" className="hover:underline">Features</a>
             <a href="#ai-mate" className="hover:underline">AI Mate</a>
             <a href="#faq" className="hover:underline">FAQ</a>
-            <Link to="/login" className="hover:underline">Login</Link>
-            <Link to="/register" className="hover:underline">Register</Link>
+            {user ? (
+              <Link to="/dashboard" className="hover:underline">Dashboard</Link>
+            ) : (
+              <>
+                <Link to="/login" className="hover:underline">Login</Link>
+                <Link to="/register" className="hover:underline">Register</Link>
+              </>
+            )}
           </div>
         </div>
       </footer>
